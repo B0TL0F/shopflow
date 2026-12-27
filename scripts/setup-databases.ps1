@@ -41,6 +41,9 @@ ALTER ROLE $name PASSWORD '$password';
 GRANT $name TO CURRENT_USER;
 SELECT 'CREATE DATABASE $name OWNER $name' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$name') \gexec
 REVOKE ALL ON DATABASE $name FROM PUBLIC;
+-- On Azure the public schema is not owned by the database owner: let the service create its tables.
+\connect $name
+GRANT USAGE, CREATE ON SCHEMA public TO $name;
 
 "@
             Write-Plain $secretFile "postgres://${name}:$password@${dbHost}:5432/$name"
