@@ -96,7 +96,7 @@ function App() {
   return (
     <>
       <header>
-        <h1>ShopFlow</h1>
+        <h1>ShopFlow: desk goods</h1>
         {session && <div>{session.user.name} <button className="link" onClick={() => setSession(null)}>Sign out</button></div>}
       </header>
       <main>
