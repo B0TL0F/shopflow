@@ -1,0 +1,18 @@
+# "restricted" makes Kubernetes refuse root, privileged or otherwise unsafe pods in app namespaces.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev
+  labels: { shopflow/env: dev, pod-security.kubernetes.io/enforce: restricted }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
+  labels: { shopflow/env: staging, pod-security.kubernetes.io/enforce: restricted }
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: prod
+  labels: { shopflow/env: prod, pod-security.kubernetes.io/enforce: restricted }

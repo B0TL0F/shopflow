@@ -1,0 +1,33 @@
+directory: [/src]
+framework: [helm, terraform, github_actions, dockerfile]
+quiet: true
+compact: true
+var-file: [/src/helm/shopflow/ci-values.yaml]
+# Accepted for a short-lived learning platform. Review every line before a real production use.
+skip-check:
+  - CKV_AZURE_165  # registry geo-replication: Premium only
+  - CKV_AZURE_163  # registry scanning by Defender: Trivy scans in the pipeline
+  - CKV_AZURE_166  # registry quarantine: Premium only
+  - CKV_AZURE_233  # registry zone redundancy: Premium, and South India has no zones
+  - CKV_AZURE_237  # registry dedicated endpoints: Premium only
+  - CKV_AZURE_139  # registry public access: private access is Premium only
+  - CKV_AZURE_117  # customer-managed disk keys: disks use Microsoft-managed keys
+  - CKV_AZURE_6    # API server IP ranges: GitHub-hosted runners have changing IPs
+  - CKV_AZURE_115  # private cluster: would need self-hosted runners
+  - CKV_AZURE_227  # host encryption: needs a subscription feature to be registered
+  - CKV_AZURE_4    # Azure Monitor logs: we run Prometheus, Grafana and Loki
+  - CKV_AZURE_232  # separate system node pool: costs extra nodes
+  - CKV_AZURE_116  # Azure Policy add-on: Kyverno does this
+  - CKV_AZURE_170  # paid AKS tier: adds a monthly fee
+  - CKV_AZURE_226  # ephemeral OS disks: this VM size has no local disk
+  - CKV_AZURE_168  # 50+ pods per node: overlay networking already defaults to 250
+  - CKV_AZURE_136  # geo-redundant backups: doubles backup cost
+  - CKV2_AZURE_57  # database private endpoint: it is inside the VNet instead
+  - CKV2_AZURE_31  # subnet security groups: AKS and PostgreSQL manage their own rules
+  - CKV_AZURE_167  # registry retention policy: Premium only
+  - CKV_AZURE_164  # old Docker Content Trust: replaced by Cosign signatures
+  - CKV_DOCKER_2   # HEALTHCHECK: Kubernetes uses its own probes
+  - CKV_GHA_7      # workflow inputs: needed to pick a version to release or roll back, and checked
+  - CKV_K8S_21     # default namespace: the pipeline always passes --namespace
+  - CKV_K8S_43     # digests: Kyverno pins the tag to its digest when the pod starts
+  - CKV_K8S_15     # always pull: tags are commit SHAs and never change

@@ -1,0 +1,5 @@
+environment: prod
+tls:
+  enabled: true
+autoscaling:
+  enabled: true

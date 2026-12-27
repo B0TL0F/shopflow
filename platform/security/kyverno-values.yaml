@@ -1,0 +1,13 @@
+# Kyverno checks every pod before Kubernetes accepts it.
+# Install with: --set-string admissionController.rbac.serviceAccount.annotations."azure\.workload\.identity/client-id"=<client id>
+admissionController:
+  replicas: 1
+  podLabels:
+    azure.workload.identity/use: "true"   # lets Kyverno read signatures from the private registry
+  container:
+    resources: { requests: { cpu: 50m, memory: 128Mi } }
+backgroundController:
+  resources: { requests: { cpu: 10m, memory: 64Mi } }
+cleanupController: { enabled: false }
+reportsController:
+  resources: { requests: { cpu: 10m, memory: 64Mi } }

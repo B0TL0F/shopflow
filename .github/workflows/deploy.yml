@@ -1,0 +1,87 @@
+# Deploys one version to one environment. Called by the release pipeline.
+# DEPLOY_MODE (repository variable): "helm" (default) or "argocd" (GitOps phase).
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }
+      tag: { type: string, required: true }
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.environment == 'prod' && 'https' || 'http' }}://${{ vars.HOST }}
+    concurrency:
+      group: shopflow-${{ inputs.environment }}   # shared with rollback, so they never overlap
+    permissions:
+      contents: write    # used only in argocd mode, to update the gitops branch
+      id-token: write
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      TAG: ${{ inputs.tag }}
+      HOST: ${{ vars.HOST }}
+      URL: ${{ inputs.environment == 'prod' && 'https' || 'http' }}://${{ vars.HOST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: "${{ inputs.tag }}", fetch-depth: 0 }
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/use-kubelogin@0ce7c36141aa27d4934872cf00b0120804c98a29 # v1.3
+        with: { kubelogin-version: v0.2.23 }
+      - uses: azure/aks-set-context@883bdc8d8d1d0fd87e66cc4ba6f0b618f9eb5281 # v5.0.1
+        with:
+          resource-group: ${{ vars.RESOURCE_GROUP }}
+          cluster-name: ${{ vars.AKS_NAME }}
+          admin: "false"
+          use-kubelogin: "true"
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with: { version: v4.1.1 }
+
+      - name: Write the settings for this environment
+        run: |
+          cat > release.yaml <<YAML
+          image: { registry: "${{ vars.ACR_NAME }}.azurecr.io", tag: "$TAG" }
+          host: "$HOST"
+          keyVault:
+            name: "${{ vars.KEY_VAULT_NAME }}"
+            tenantId: "${{ vars.AZURE_TENANT_ID }}"
+            clientId: "${{ vars.APP_CLIENT_ID }}"
+          YAML
+
+      - name: Deploy with Helm (undoes itself if pods do not become ready)
+        id: helm
+        if: vars.DEPLOY_MODE != 'argocd'
+        run: |
+          helm upgrade --install shopflow helm/shopflow --namespace "$ENVIRONMENT" \
+            -f "helm/shopflow/values-$ENVIRONMENT.yaml" -f release.yaml \
+            --rollback-on-failure --wait --timeout 6m --history-max 10
+
+      - name: Update Git for Argo CD, then wait for the rollout
+        if: vars.DEPLOY_MODE == 'argocd'
+        run: bash scripts/gitops-release.sh "$ENVIRONMENT" "$TAG" release.yaml
+
+      - name: Smoke test
+        run: bash scripts/smoke-test.sh "$URL"
+
+      - name: Roll back if the smoke test failed
+        if: failure() && steps.helm.outcome == 'success'
+        run: |
+          if [ "$(helm history shopflow -n "$ENVIRONMENT" -o json | jq length)" -gt 1 ]; then
+            helm rollback shopflow --namespace "$ENVIRONMENT" --wait --timeout 6m
+          else
+            echo "First release: there is no earlier version to go back to."
+          fi
+
+      - name: Summary
+        if: always() && vars.DEPLOY_MODE != 'argocd'
+        run: |
+          { echo "### $ENVIRONMENT"; echo '```'; helm history shopflow -n "$ENVIRONMENT" --max 5; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

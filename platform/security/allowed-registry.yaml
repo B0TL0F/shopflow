@@ -1,0 +1,27 @@
+# App namespaces may run images only from our own registry.
+# Replace YOUR_ACR with your registry name.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: allowed-registry
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - { key: shopflow/env, operator: Exists }
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  # cert-manager's short-lived Let's Encrypt helper comes from its own registry.
+  matchConditions:
+    - name: not-certificate-challenge
+      expression: "!('acme.cert-manager.io/http01-solver' in object.metadata.?labels.orValue({}))"
+  variables:
+    - name: all
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: variables.all.all(c, c.image.startsWith('YOUR_ACR.azurecr.io/shopflow/'))
+      message: Only images from YOUR_ACR.azurecr.io/shopflow may run here.

@@ -1,0 +1,37 @@
+# Accept an image only if OUR build workflow, on OUR main branch, signed it.
+# Replace YOUR_ACR and GITHUB_OWNER/GITHUB_REPO. Start with Audit; change to Deny once reports pass.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: signed-images
+spec:
+  validationActions: [Audit]
+  # Check pods only. Rewriting Deployments too would make Argo CD see endless drift from Git.
+  autogen: { podControllers: { controllers: [] } }
+  failurePolicy: Ignore
+  webhookConfiguration: { timeoutSeconds: 30 }
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - { key: shopflow/env, operator: Exists }
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  matchImageReferences:
+    - glob: YOUR_ACR.azurecr.io/shopflow/*
+  credentials:
+    providers: [azure]
+  validationConfigurations: { mutateDigest: true, verifyDigest: false, required: true }
+  attestors:
+    - name: github
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/GITHUB_OWNER/GITHUB_REPO/.github/workflows/build.yml@refs/heads/main
+        ctlog: { url: https://rekor.sigstore.dev }
+  validations:
+    - expression: images.containers.map(image, verifyImageSignatures(image, [attestors.github])).all(n, n > 0)
+      message: This image was not signed by the ShopFlow build pipeline.

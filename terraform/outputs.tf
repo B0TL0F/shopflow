@@ -1,0 +1,9 @@
+output "resource_group" { value = azurerm_resource_group.main.name }
+output "aks_name" { value = azurerm_kubernetes_cluster.main.name }
+output "acr_name" { value = azurerm_container_registry.main.name }
+output "key_vault_name" { value = azurerm_key_vault.main.name }
+output "postgres_server" { value = azurerm_postgresql_flexible_server.main.name }
+output "app_client_id" { value = azurerm_user_assigned_identity.main["app"].client_id }
+output "kyverno_client_id" { value = azurerm_user_assigned_identity.main["kyverno"].client_id }
+output "github_client_id" { value = azurerm_user_assigned_identity.main["github"].client_id }
+output "github_object_id" { value = azurerm_user_assigned_identity.main["github"].principal_id }

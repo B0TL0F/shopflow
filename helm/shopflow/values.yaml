@@ -1,0 +1,74 @@
+# Shared defaults. Each environment overrides a few of these in values-<env>.yaml.
+# The pipeline passes: image.registry, image.tag, host, keyVault.*
+
+image:
+  registry: ""        # for example myregistry.azurecr.io
+  tag: ""             # the Git commit SHA built by the pipeline
+
+host: ""              # public host name for this environment
+
+tls:
+  enabled: false      # true in prod: cert-manager gets a Let's Encrypt certificate
+  clusterIssuer: letsencrypt
+
+ingress:
+  className: nginx
+  controllerNamespace: ingress-nginx
+  requestsPerSecond: 20   # per client IP
+
+environment: dev      # also the prefix of this environment's Key Vault secrets
+
+keyVault:
+  enabled: true       # false only for local testing, where secrets come from existingSecret
+  name: ""
+  tenantId: ""
+  clientId: ""        # client ID of the managed identity that may read the vault
+existingSecret: ""
+
+database:
+  ssl: true
+
+networkPolicy:
+  enabled: true
+  databaseCidr: 10.10.8.0/24   # database subnet
+
+monitoring:
+  enabled: true
+  namespace: monitoring
+
+runAsUser: 10001
+
+replicas: 1
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  requests: { cpu: 25m, memory: 96Mi }
+  limits: { cpu: 500m, memory: 256Mi }
+
+services:
+  frontend:
+    path: /
+    readinessPath: /healthz
+    api: false
+  user-service:
+    path: /api/users
+    readinessPath: /readyz
+    api: true
+    databaseSecret: users-database-url
+    jwt: true
+  product-service:
+    path: /api/products
+    readinessPath: /readyz
+    api: true
+    databaseSecret: products-database-url
+    jwt: false
+  order-service:
+    path: /api/orders
+    readinessPath: /readyz
+    api: true
+    databaseSecret: orders-database-url
+    jwt: true

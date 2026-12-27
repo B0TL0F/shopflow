@@ -1,0 +1,16 @@
+# Weekly pull requests that update dependencies, base images and pinned actions.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/services/*"]
+    schedule: { interval: weekly }
+    groups: { npm: { patterns: ["*"] } }
+  - package-ecosystem: docker
+    directories: ["/services/*"]
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: terraform
+    directory: /terraform
+    schedule: { interval: weekly }

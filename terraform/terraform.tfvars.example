@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and fill in.
+subscription_id       = "YOUR_SUBSCRIPTION_ID"
+github_subject_prefix = "repo:OWNER@OWNER_ID/REPO@REPO_ID"
+my_ip                 = "YOUR_PUBLIC_IP"

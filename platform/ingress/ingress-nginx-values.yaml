@@ -1,0 +1,16 @@
+# ingress-nginx was retired in March 2026 and gets no security fixes. Fine for this short-lived
+# learning cluster; for a long-lived one, move to a maintained controller.
+controller:
+  allowSnippetAnnotations: false     # blocks a well-known way to inject NGINX config
+  config:
+    annotations-risk-level: High
+    hsts: "true"
+    server-tokens: "false"
+  service:
+    externalTrafficPolicy: Local     # keeps the real client IP, needed for rate limits
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }

@@ -1,0 +1,3 @@
+# Copy to backend.hcl and fill in the storage account you created for state.
+resource_group_name  = "rg-shopflow-tfstate"
+storage_account_name = "YOUR_STORAGE_ACCOUNT"

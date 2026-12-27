@@ -1,0 +1,4 @@
+ShopFlow {{ .Values.image.tag }} is deployed to {{ .Release.Namespace }}.
+Open:      http{{ if .Values.tls.enabled }}s{{ end }}://{{ .Values.host }}
+History:   helm history {{ .Release.Name }} -n {{ .Release.Namespace }}
+Roll back: helm rollback {{ .Release.Name }} -n {{ .Release.Namespace }} --wait

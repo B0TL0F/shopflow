@@ -1,0 +1,43 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: shopflow
+  labels: {{- include "shopflow.labels" (dict "name" "shopflow" "root" .) | nindent 4 }}
+spec:
+  selector:
+    matchLabels: { shopflow/metrics: "true" }
+  endpoints:
+    - { port: http, path: /metrics, interval: 30s }
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shopflow
+  labels: {{- include "shopflow.labels" (dict "name" "shopflow" "root" .) | nindent 4 }}
+spec:
+  groups:
+    - name: shopflow-{{ .Values.environment }}
+      rules:
+        - alert: ShopflowServiceDown
+          expr: kube_deployment_status_replicas_available{namespace="{{ .Release.Namespace }}"} == 0
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: {{ `"{{ $labels.deployment }} has no running pods in {{ $labels.namespace }}"` }}
+        - alert: ShopflowHighErrorRate
+          expr: |
+            sum by (service) (rate(http_request_duration_seconds_count{namespace="{{ .Release.Namespace }}", status=~"5.."}[5m]))
+              / sum by (service) (rate(http_request_duration_seconds_count{namespace="{{ .Release.Namespace }}"}[5m])) > 0.05
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: {{ `"{{ $labels.service }} is failing more than 5% of requests"` }}
+        - alert: ShopflowSlowRequests
+          expr: |
+            histogram_quantile(0.95, sum by (service, le) (rate(http_request_duration_seconds_bucket{namespace="{{ .Release.Namespace }}"}[5m]))) > 1
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: {{ `"{{ $labels.service }}: the slowest 5% of requests take over 1 second"` }}
+{{- end }}
