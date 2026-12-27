@@ -9,7 +9,7 @@ RUN VITE_APP_VERSION=$APP_VERSION npm run build
 
 # Stage 2: serve it with NGINX, running as a normal user.
 # Alpine's own NGINX package gets security fixes sooner than the official NGINX image.
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk upgrade --no-cache && apk add --no-cache nginx
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /usr/share/nginx/html
